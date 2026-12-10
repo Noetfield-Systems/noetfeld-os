@@ -39,7 +39,7 @@ def temp_runtime(tmp_path, monkeypatch):
                 "key_hash": _hash_key(raw_key, salt=salt),
                 "tenant_id": "tenant-test",
                 "org_id": "org-test",
-                "scopes": ["decision:write", "audit:read"],
+                "scopes": ["decision:write", "audit:read", "company:read"],
             }
         ],
     }

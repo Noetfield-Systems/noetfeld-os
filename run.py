@@ -19,6 +19,7 @@ from health import router as health_router
 from policy_meta import PolicyNotReadyError, PolicyRegistry
 from portal.routes import router as portal_router
 from public_site.routes import mount_static, router as site_router
+from company_floor import router as company_floor_router
 from router import router as decision_router
 
 
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(site_router)
     app.include_router(decision_router)
     app.include_router(portal_router)
+    app.include_router(company_floor_router)
     mount_static(app)
     return app
 
