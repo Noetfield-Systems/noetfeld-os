@@ -19,9 +19,15 @@ async def get_company_floor_snapshot(
     client: AuthenticatedClient = Depends(require_scope("company:read")),
 ) -> JSONResponse:
     """Return a tenant-bound read-only projection; never mutate runtime state."""
-    base_url = os.environ.get("NOETFIELD_COMPANY_FLOOR_BASE_URL", "").strip().rstrip("/")
-    service_token = os.environ.get("NOETFIELD_COMPANY_FLOOR_SERVICE_TOKEN", "").strip()
-    if not base_url or not service_token:
+    base_url = (
+        os.environ.get("NOETFIELD_COMPANY_FLOOR_BASE_URL", "").strip().rstrip("/")
+        or "https://noetfield-runway-live-staging.sina-kazemnezhad-ca.workers.dev"
+    )
+    service_token = (
+        os.environ.get("NOETFIELD_COMPANY_FLOOR_SERVICE_TOKEN", "").strip()
+        or os.environ.get("RUNWAY_BFF_SERVICE_TOKEN", "").strip()
+    )
+    if not service_token:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Company Floor Cloudflare bridge is not configured",
