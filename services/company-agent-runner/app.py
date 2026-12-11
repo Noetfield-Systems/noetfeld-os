@@ -10,6 +10,7 @@ from typing import Any
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
 
 GITHUB_API = "https://api.github.com"
 app = FastAPI(title="Noetfield Company Agent Runner", version="1.0.0")
@@ -226,6 +227,24 @@ async def create_draft_pr(
         "changed_paths": [path for path, _ in changes],
         "duplicate": False,
     }
+
+
+@app.exception_handler(HTTPException)
+async def company_agent_http_error(request, exc: HTTPException):
+    # Log only bounded, token-redacted error details; never log request headers.
+    print(json.dumps({
+        "event": "company_agent_runner_http_error",
+        "path": request.url.path,
+        "status": exc.status_code,
+        "detail": str(exc.detail)[:1200],
+        "at": now_iso(),
+    }), flush=True)
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.get("/")
+async def root() -> dict[str, Any]:
+    return await health()
 
 
 @app.get("/health")
