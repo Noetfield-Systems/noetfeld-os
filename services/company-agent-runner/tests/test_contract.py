@@ -18,7 +18,7 @@ class CompanyAgentRunnerTests(unittest.TestCase):
     def test_repository_scope_is_explicit(self):
         import os
         os.environ["TRUSTED_REPOSITORY"] = "example-org/private-product"
-        self.assertEqual(RUNNER.configured_repository(), "Noetfield-Systems/TrustField-Technologies")
+        self.assertEqual(RUNNER.configured_repository(), "example-org/private-product")
 
     def test_issue_binding_maps_exact_specialist(self):
         contract = {
