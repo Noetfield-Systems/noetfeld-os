@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SPEC = importlib.util.spec_from_file_location("company_agent_runner", HERE / "app.py")
+SPEC = importlib.util.spec_from_file_location("company_agent_runner", HERE.parent / "app.py")
 RUNNER = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
 SPEC.loader.exec_module(RUNNER)
@@ -17,7 +17,7 @@ class CompanyAgentRunnerTests(unittest.TestCase):
 
     def test_repository_scope_is_explicit(self):
         import os
-        os.environ["TRUSTED_REPOSITORY"] = "Noetfield-Systems/TrustField-Technologies"
+        os.environ["TRUSTED_REPOSITORY"] = "example-org/private-product"
         self.assertEqual(RUNNER.configured_repository(), "Noetfield-Systems/TrustField-Technologies")
 
     def test_issue_binding_maps_exact_specialist(self):
