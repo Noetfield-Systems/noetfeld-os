@@ -1,0 +1,30 @@
+name: Company Agent Runner verification
+
+on:
+  pull_request:
+    paths:
+      - "services/company-agent-runner/**"
+      - ".github/workflows/company-agent-runner-verify.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/company-agent-runner/**"
+      - ".github/workflows/company-agent-runner-verify.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runner dependencies
+        run: pip install -r services/company-agent-runner/requirements.txt
+      - name: Compile runner
+        run: python -m py_compile services/company-agent-runner/app.py
+      - name: Test scope, repo binding and issue mapping
+        run: python -m unittest discover -s services/company-agent-runner/tests -p 'test_*.py'
