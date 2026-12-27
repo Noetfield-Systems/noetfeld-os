@@ -64,6 +64,67 @@ def discover_gha_workflows() -> list[str]:
     return sorted(p.stem for p in WORKFLOWS_DIR.glob("*.yml"))
 
 
+
+NON_AGENT_VERIFICATION_WORKFLOWS = {
+    # Deterministic source CI only: not an agent, scheduler, dispatcher or worker seat.
+    "company-agent-runner-verify": {
+        "required_patterns": [
+            r"^on:\s*\n\s{2}pull_request:",
+            r"^\s{2}push:",
+            r"^permissions:\s*\n\s{2}contents:\s*read\s*$",
+            r"python -m py_compile",
+            r"python -m unittest discover",
+        ],
+        "forbidden_patterns": [
+            r"^\s{2}(schedule|workflow_dispatch|repository_dispatch|workflow_run):",
+            r"secrets\.",
+            r"wrangler\s+deploy",
+            r"terraform\s+apply",
+            r"kubectl\s+apply",
+            r"permissions:\s*\n\s{2}contents:\s*write",
+        ],
+    },
+}
+
+
+def check_non_agent_workflow_classifications() -> dict[str, Any]:
+    """Validate explicitly classified source-verification CI without inventing an agent seat."""
+    import re
+
+    classified: list[str] = []
+    errors: list[str] = []
+    for name, policy in NON_AGENT_VERIFICATION_WORKFLOWS.items():
+        path = WORKFLOWS_DIR / f"{name}.yml"
+        if not path.is_file():
+            errors.append(f"{name}: missing workflow file")
+            continue
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append(f"{name}: unable to read workflow: {exc}")
+            continue
+        missing = [
+            pattern for pattern in policy["required_patterns"]
+            if re.search(pattern, content, flags=re.MULTILINE) is None
+        ]
+        forbidden = [
+            pattern for pattern in policy["forbidden_patterns"]
+            if re.search(pattern, content, flags=re.MULTILINE) is not None
+        ]
+        if missing or forbidden:
+            if missing:
+                errors.append(f"{name}: verification-only requirements missing: {missing}")
+            if forbidden:
+                errors.append(f"{name}: execution capability or unsafe permission found: {forbidden}")
+            continue
+        classified.append(name)
+    return {
+        "ok": not errors,
+        "classified_workflows": sorted(classified),
+        "errors": errors,
+    }
+
+
 def check_gha_coverage(registry: dict[str, Any], workflows: list[str]) -> dict[str, Any]:
     coverage = registry.get("gha_workflow_coverage")
     if not isinstance(coverage, dict):
@@ -73,6 +134,9 @@ def check_gha_coverage(registry: dict[str, Any], workflows: list[str]) -> dict[s
             "unmapped_workflows": workflows,
             "orphan_keys": [],
         }
+
+    classification = check_non_agent_workflow_classifications()
+    non_agent_ci = set(classification["classified_workflows"])
 
     mapped: set[str] = set()
     orphan_keys: list[str] = []
@@ -91,14 +155,16 @@ def check_gha_coverage(registry: dict[str, Any], workflows: list[str]) -> dict[s
                 orphan_keys.append(f"{key}→{owner}")
         mapped.add(str(key))
 
-    unmapped = sorted(w for w in workflows if w not in mapped)
+    unmapped = sorted(w for w in workflows if w not in mapped and w not in non_agent_ci)
     stale_keys = sorted(k for k in coverage if k not in workflows)
 
-    ok = not unmapped and not orphan_keys and not stale_keys
+    ok = classification["ok"] and not unmapped and not orphan_keys and not stale_keys
     return {
         "ok": ok,
         "workflow_count": len(workflows),
         "mapped_count": len(mapped),
+        "classified_non_agent_workflows": sorted(non_agent_ci),
+        "classification_errors": classification["errors"],
         "unmapped_workflows": unmapped,
         "stale_coverage_keys": stale_keys,
         "orphan_worker_refs": orphan_keys,
