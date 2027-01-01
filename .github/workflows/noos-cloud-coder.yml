@@ -3,8 +3,6 @@ name: NOOS Autonomous Cloud Coder
 on:
   issues:
     types: [opened]
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
