@@ -1,5 +1,6 @@
 name: NOOS Autonomous Cloud Coder
 
+# Automatic polling is paused until the coding-claim endpoint is repaired; founder issue and manual dispatch remain available.
 on:
   issues:
     types: [opened]
